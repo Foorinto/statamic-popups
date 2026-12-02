@@ -1,0 +1,35 @@
+{{#
+    Formulaire Statamic dans une pop-up. popups.js l'envoie sans quitter la page et affiche
+    les erreurs sous chaque champ (data-pp-error) ; sans JavaScript, il est envoyé normalement.
+    Les champs eux-mêmes sont ceux de Statamic (ou ceux que le site a personnalisés).
+    Pour l'adapter : copier ce fichier dans resources/views/vendor/statamic-popups/form.antlers.html.
+    Variables : form_handle, submit_label (déjà échappé).
+#}}
+{{ form:create :in="form_handle" class="pp__form" :data-pp-form="form_handle" }}
+    {{ fields }}
+        {{ if type == 'hidden' }}
+            {{ field }}
+        {{ elseif type == 'checkboxes' || type == 'radio' }}
+            <fieldset class="pp-field pp-field--{{ type }}"{{ if instructions }} aria-describedby="{{ id }}-instructions"{{ /if }}>
+                <legend class="pp-field__label">{{ display }}{{ if validate | contains:required }}<span class="pp-field__required" aria-hidden="true"> *</span>{{ /if }}</legend>
+                {{ if instructions }}<p class="pp-field__help" id="{{ id }}-instructions">{{ instructions }}</p>{{ /if }}
+                <div class="pp-field__choices">{{ field }}</div>
+                <p class="pp-field__error" id="{{ id }}-error" data-pp-error="{{ handle }}" hidden></p>
+            </fieldset>
+        {{ else }}
+            <div class="pp-field pp-field--{{ type }}">
+                <label class="pp-field__label" for="{{ id }}">{{ display }}{{ if validate | contains:required }}<span class="pp-field__required" aria-hidden="true"> *</span>{{ /if }}</label>
+                {{ if instructions }}<p class="pp-field__help" id="{{ id }}-instructions">{{ instructions }}</p>{{ /if }}
+                {{ field }}
+                <p class="pp-field__error" id="{{ id }}-error" data-pp-error="{{ handle }}" hidden></p>
+            </div>
+        {{ /if }}
+    {{ /fields }}
+    {{# Piège à robots : caché aux visiteurs et aux lecteurs d'écran, rempli = envoi ignoré. #}}
+    <div class="pp-hp" aria-hidden="true">
+        <label>{{ honeypot }} <input type="text" name="{{ honeypot }}" value="" tabindex="-1" autocomplete="off"></label>
+    </div>
+    <div class="pp__submit">
+        <button type="submit" class="pp-btn pp-btn--primary">{{ submit_label }}</button>
+    </div>
+{{ /form:create }}

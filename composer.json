@@ -1,0 +1,43 @@
+{
+    "name": "foorintodev/statamic-popups",
+    "description": "Pop-ups pour Statamic : contenu (titre, texte, image ou vidéo, boutons, formulaire), apparence, déclencheurs, pages ciblées et fréquence d'affichage réglables dans le CP, statistiques sans donnée personnelle, compatible avec le cache statique complet. Gratuit.",
+    "type": "statamic-addon",
+    "version": "1.0.0",
+    "license": "MIT",
+    "autoload": {
+        "psr-4": {
+            "Foorintodev\\Popups\\": "src"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Foorintodev\\Popups\\Tests\\": "tests"
+        }
+    },
+    "extra": {
+        "statamic": {
+            "name": "Foorintodev Popups",
+            "description": "Pop-ups réglables dans le CP : contenu, apparence, déclencheur, pages ciblées, fréquence d'affichage et statistiques sans donnée personnelle."
+        },
+        "laravel": {
+            "providers": [
+                "Foorintodev\\Popups\\ServiceProvider"
+            ]
+        }
+    },
+    "require": {
+        "php": "^8.2",
+        "statamic/cms": "^6.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^10.8 || ^11.0"
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "config": {
+        "allow-plugins": {
+            "pixelfear/composer-dist-plugin": true
+        }
+    }
+}
