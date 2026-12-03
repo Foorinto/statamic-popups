@@ -72,6 +72,40 @@ class DisplayTest extends TestCase
         $this->assertStringContainsString('</dialog>', $html);
     }
 
+    public function test_croix_et_hauteur_de_l_image_dans_la_page(): void
+    {
+        $this->mediaContainer();
+        $this->upload(\Illuminate\Http\UploadedFile::fake()->image('paysage.jpg', 1600, 900), ['alt' => 'Un paysage', 'focus' => '30-70-1']);
+
+        $this->makePopup([
+            'media_type' => 'image',
+            'image' => 'paysage.jpg',
+            'media_height' => 260,
+            'close_style' => 'plain',
+            'close_size' => 'large',
+            'close_colors' => true,
+            'close_color' => '#c0392b',
+        ]);
+
+        $html = $this->render();
+
+        $this->assertMatchesRegularExpression('#<dialog id="pp-essai" class="[^"]*pp--close-plain pp--close-large[^"]*pp--media-top pp--media-height[^"]*" style="[^"]*--pp-close-color:\#c0392b;--pp-media-height:260px"#', $html);
+        $this->assertMatchesRegularExpression('#<img [^>]*alt="Un paysage"[^>]* style="object-position:30% 70%"#', $html);
+    }
+
+    public function test_bouton_personnalise_dans_la_page(): void
+    {
+        $this->makePopup(['buttons' => [
+            ['label' => 'J\'en profite', 'action' => 'link', 'url' => '/offre', 'style' => 'custom', 'custom_background' => '#c0392b', 'custom_text_color' => '#ffffff'],
+            ['label' => 'Plus tard', 'action' => 'close', 'style' => 'custom', 'custom_background' => '#f5f1ea', 'custom_text_color' => '#1a1a1a'],
+        ]]);
+
+        $html = $this->render();
+
+        $this->assertStringContainsString('<a class="pp-btn pp-btn--custom" style="--pp-btn-bg:#c0392b;--pp-btn-text:#ffffff" href="/offre" data-pp-action >', $html);
+        $this->assertStringContainsString('<button type="button" class="pp-btn pp-btn--custom" style="--pp-btn-bg:#f5f1ea;--pp-btn-text:#1a1a1a" data-pp-close>Plus tard</button>', $html);
+    }
+
     public function test_sans_titre_la_fenetre_garde_un_nom_pour_les_lecteurs_d_ecran(): void
     {
         $this->makePopup(['title' => 'Nom interne à ne pas montrer']);

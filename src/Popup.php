@@ -49,6 +49,11 @@ class Popup
         'overlay_color' => '#000000',
         'overlay_opacity' => 60,
         'overlay_blur' => 0,
+        'close_style' => 'circle',
+        'close_size' => 'medium',
+        'close_colors' => false,
+        'close_color' => '#1a1a1a',
+        'close_background' => '#ffffff',
         'corners' => 'rounded',
         'radius' => 'medium',
         'shadow' => 'light',
@@ -80,6 +85,8 @@ class Popup
         'size' => ['small', 'medium', 'large', 'custom'],
         'padding' => ['compact', 'normal', 'spacious'],
         'text_align' => ['left', 'center'],
+        'close_style' => ['circle', 'square', 'plain'],
+        'close_size' => ['small', 'medium', 'large'],
         'corners' => ['square', 'rounded'],
         'radius' => ['small', 'medium', 'large'],
         'shadow' => ['none', 'light', 'strong'],
@@ -105,13 +112,21 @@ class Popup
 
     public const MAX_WIDTH = 1600;
 
+    /** Hauteur choisie pour une image au-dessus du texte (px). */
+    public const MIN_MEDIA_HEIGHT = 80;
+
+    public const MAX_MEDIA_HEIGHT = 1000;
+
     /** Largeurs proposées au navigateur pour les images (srcset). */
     private const IMAGE_WIDTHS = [480, 800, 1200, 1600, 2000];
 
     /** Formats que Glide ne retravaille pas : servis tels quels. */
     private const ORIGINAL_FORMATS = ['svg', 'gif'];
 
-    private const BUTTON_STYLES = ['primary', 'secondary'];
+    private const BUTTON_STYLES = ['primary', 'secondary', 'custom'];
+
+    /** Couleurs d'un bouton personnalisé sans valeur lisible (celles du blueprint). */
+    private const CUSTOM_BUTTON = ['background' => '#1a1a1a', 'text' => '#ffffff'];
 
     private const URL_SCHEMES = ['http', 'https', 'mailto', 'tel'];
 
@@ -218,6 +233,8 @@ class Popup
             'pp--shadow-'.$this->choice('shadow'),
             'pp--anim-'.$this->animation(),
             'pp--radius-'.$this->radius(),
+            'pp--close-'.$this->choice('close_style'),
+            'pp--close-'.$this->choice('close_size'),
         ];
 
         if ($format === 'corner') {
@@ -230,6 +247,10 @@ class Popup
 
         if ($media) {
             $classes[] = 'pp--media-'.$this->mediaPosition();
+        }
+
+        if ($this->mediaHeight()) {
+            $classes[] = 'pp--media-height';
         }
 
         if (! $this->isModal()) {
@@ -262,6 +283,19 @@ class Popup
             $vars['--pp-width'] = $width.'px';
         }
 
+        // Croix à ses propres couleurs ; sinon elle suit le texte et le fond de la fenêtre.
+        if ($this->bool('close_colors')) {
+            $vars['--pp-close-color'] = $this->color('close_color');
+
+            if ($this->choice('close_style') !== 'plain') {
+                $vars['--pp-close-bg'] = $this->color('close_background');
+            }
+        }
+
+        if ($height = $this->mediaHeight()) {
+            $vars['--pp-media-height'] = $height.'px';
+        }
+
         return collect($vars)->map(fn ($value, $name) => "{$name}:{$value}")->implode(';');
     }
 
@@ -291,7 +325,28 @@ class Popup
         return $position === 'background' && ($this->media()['type'] ?? null) === 'embed' ? 'top' : $position;
     }
 
-    /** @return list<array{label: string, url: ?string, close: bool, new_tab: bool, style: string}> */
+    /**
+     * Hauteur choisie (px) d'une image au-dessus du texte, ramenée dans ses bornes ; null si
+     * rien n'est saisi (l'image garde ses proportions) ou si elle ne s'applique pas : vidéo,
+     * image à côté ou en fond, barre (image à côté du texte sur un écran large).
+     */
+    public function mediaHeight(): ?int
+    {
+        $value = $this->entry->value('media_height');
+
+        if (! is_numeric($value) || $this->format() === 'bar' || $this->mediaPosition() !== 'top'
+            || ($this->media()['type'] ?? null) !== 'image') {
+            return null;
+        }
+
+        return max(self::MIN_MEDIA_HEIGHT, min(self::MAX_MEDIA_HEIGHT, (int) $value));
+    }
+
+    /**
+     * colors : couleurs d'un bouton personnalisé (hexadécimal vérifié), null pour les autres.
+     *
+     * @return list<array{label: string, url: ?string, close: bool, new_tab: bool, style: string, colors: ?array{background: string, text: string}}>
+     */
     public function buttons(): array
     {
         $rows = $this->entry->augmentedValue('buttons')->value();
@@ -313,12 +368,18 @@ class Popup
                 continue;
             }
 
+            $style = in_array($raw('style'), self::BUTTON_STYLES, true) ? $raw('style') : 'primary';
+
             $buttons[] = [
                 'label' => $label,
                 'url' => $url,
                 'close' => $close,
                 'new_tab' => ! $close && (bool) $raw('new_tab'),
-                'style' => in_array($raw('style'), self::BUTTON_STYLES, true) ? $raw('style') : 'primary',
+                'style' => $style,
+                'colors' => $style === 'custom' ? [
+                    'background' => static::hex($raw('custom_background')) ?? self::CUSTOM_BUTTON['background'],
+                    'text' => static::hex($raw('custom_text_color')) ?? self::CUSTOM_BUTTON['text'],
+                ] : null,
             ];
 
             if (count($buttons) === 2) {
@@ -555,7 +616,27 @@ class Popup
             return null;
         }
 
-        return ['type' => 'image', 'alt' => trim((string) $asset->get('alt'))] + $source;
+        return [
+            'type' => 'image',
+            'alt' => trim((string) $asset->get('alt')),
+            'focus' => static::focus($asset->get('focus')),
+        ] + $source;
+    }
+
+    /**
+     * Point d'intérêt d'une image (réglé dans les médias, « x-y-zoom » en %) pour
+     * object-position : une image recadrée le garde dans le cadre. Null au centre ou si la
+     * valeur est illisible (elle va dans un attribut style).
+     */
+    public static function focus(mixed $value): ?string
+    {
+        if (! is_string($value) || ! preg_match('/^(\d{1,3}(?:\.\d+)?)-(\d{1,3}(?:\.\d+)?)(?:-|$)/', $value, $match)) {
+            return null;
+        }
+
+        [$x, $y] = array_map(fn ($v) => round(min(100, (float) $v), 2), [$match[1], $match[2]]);
+
+        return $x == 50 && $y == 50 ? null : "{$x}% {$y}%";
     }
 
     private function video(): ?array
@@ -756,9 +837,15 @@ class Popup
 
     private function color(string $handle): string
     {
-        $value = trim((string) $this->entry->value($handle));
+        return static::hex($this->entry->value($handle)) ?? self::DEFAULTS[$handle];
+    }
 
-        return preg_match('/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $value) ? strtolower($value) : self::DEFAULTS[$handle];
+    /** Couleur hexadécimale en minuscules, ou null (elle va dans un attribut style). */
+    private static function hex(mixed $value): ?string
+    {
+        $value = is_string($value) ? trim($value) : '';
+
+        return preg_match('/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $value) ? strtolower($value) : null;
     }
 
     private function bool(string $handle): bool

@@ -19,7 +19,7 @@
         @if ($media)
         <div class="pp__media pp__media--{{ $media['type'] }}">
             @if ($media['type'] === 'image')
-            <img src="{{ $media['src'] }}" @if ($media['srcset']) srcset="{{ $media['srcset'] }}" sizes="{{ $media['sizes'] }}" @endif alt="{{ $media['alt'] }}" @if ($media['width'] && $media['height']) width="{{ $media['width'] }}" height="{{ $media['height'] }}" @endif decoding="async">
+            <img src="{{ $media['src'] }}" @if ($media['srcset']) srcset="{{ $media['srcset'] }}" sizes="{{ $media['sizes'] }}" @endif alt="{{ $media['alt'] }}" @if ($media['width'] && $media['height']) width="{{ $media['width'] }}" height="{{ $media['height'] }}" @endif @if ($media['focus']) style="object-position:{{ $media['focus'] }}" @endif decoding="async">
             @elseif ($media['type'] === 'video')
             <video controls playsinline preload="metadata" @if ($media['poster']) poster="{{ $media['poster'] }}" @endif @if ($media['autoplay']) muted loop data-pp-autoplay @endif>
                 <source src="{{ $media['src'] }}" @if ($media['mime']) type="{{ $media['mime'] }}" @endif>
@@ -68,10 +68,12 @@
             @if ($buttons)
             <div class="pp__actions">
                 @foreach ($buttons as $button)
+                {{-- Bouton personnalisé : ses couleurs (hexadécimal vérifié par Popup) remplacent celles des boutons principaux. --}}
+                @php($colors = $button['colors'] ? ' style="'.e("--pp-btn-bg:{$button['colors']['background']};--pp-btn-text:{$button['colors']['text']}").'"' : '')
                 @if ($button['close'])
-                <button type="button" class="pp-btn pp-btn--{{ $button['style'] }}" data-pp-close>{{ $button['label'] }}</button>
+                <button type="button" class="pp-btn pp-btn--{{ $button['style'] }}"{!! $colors !!} data-pp-close>{{ $button['label'] }}</button>
                 @else
-                <a class="pp-btn pp-btn--{{ $button['style'] }}" href="{{ $button['url'] }}" data-pp-action @if ($button['new_tab']) target="_blank" rel="noopener" @endif>{{ $button['label'] }}@if ($button['new_tab'])<span class="pp-sr"> {{ $text('popup.new_tab', $lang) }}</span>@endif</a>
+                <a class="pp-btn pp-btn--{{ $button['style'] }}"{!! $colors !!} href="{{ $button['url'] }}" data-pp-action @if ($button['new_tab']) target="_blank" rel="noopener" @endif>{{ $button['label'] }}@if ($button['new_tab'])<span class="pp-sr"> {{ $text('popup.new_tab', $lang) }}</span>@endif</a>
                 @endif
                 @endforeach
             </div>

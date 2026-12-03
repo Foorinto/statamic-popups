@@ -23,6 +23,12 @@ final class Lang
         return __(self::NAMESPACE.'::blueprint.'.$key, $replace, $lang);
     }
 
+    /** Texte du CP qui change avec un nombre (« 1 autre page », « 2 autres pages »). */
+    public static function cpChoice(string $key, int $count, array $replace = [], ?string $lang = null): string
+    {
+        return trans_choice(self::NAMESPACE.'::blueprint.'.$key, $count, $replace + ['count' => $count], $lang);
+    }
+
     public static function hasCp(string $key): bool
     {
         return Translator::has(self::NAMESPACE.'::blueprint.'.$key);

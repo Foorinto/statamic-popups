@@ -34,6 +34,10 @@ return [
             'display' => 'Farben',
             'instructions' => 'Zu blasser Text auf seinem Hintergrund wird abgelehnt: Er muss für alle lesbar bleiben (Kontrast von mindestens 4,5:1).',
         ],
+        'close' => [
+            'display' => 'Schließen-Schaltfläche',
+            'instructions' => 'Das Kreuz oben rechts. Es ist immer sichtbar: Jeder muss das Pop-up schließen können.',
+        ],
         'finish' => ['display' => 'Feinschliff'],
         'auto' => [
             'display' => 'Automatisches Öffnen',
@@ -110,6 +114,10 @@ return [
             'instructions' => 'Links oder rechts: Auf dem Handy rückt das Medium nach oben. Hintergrund: nur Bilder.',
             'options' => ['top' => 'Oben', 'left' => 'Links', 'right' => 'Rechts', 'background' => 'Hintergrund'],
         ],
+        'media_height' => [
+            'display' => 'Bildhöhe (px)',
+            'instructions' => 'Leer: Das Bild behält seine Proportionen. Sonst wird es um seinen Fokuspunkt zugeschnitten (in den Medien einstellbar). Auf einem kleinen Bildschirm nie mehr als 60 % seiner Höhe.',
+        ],
         'buttons' => [
             'display' => 'Schaltflächen',
             'add_row' => 'Schaltfläche hinzufügen',
@@ -123,7 +131,15 @@ return [
                 'new_tab' => ['display' => 'In einem neuen Tab'],
                 'style' => [
                     'display' => 'Stil',
-                    'options' => ['primary' => 'Primär', 'secondary' => 'Sekundär'],
+                    'options' => ['primary' => 'Primär', 'secondary' => 'Sekundär', 'custom' => 'Eigene Farben'],
+                ],
+                'custom_background' => [
+                    'display' => 'Farbe der Schaltfläche',
+                    'instructions' => 'Klicken Sie auf das Farbfeld, um eine beliebige Farbe zu wählen, oder geben Sie ihren Code ein (#c0392b).',
+                ],
+                'custom_text_color' => [
+                    'display' => 'Textfarbe',
+                    'instructions' => 'Lesbar auf der Farbe der Schaltfläche (Kontrast von mindestens 4,5:1).',
                 ],
             ],
         ],
@@ -180,6 +196,24 @@ return [
         'overlay_color' => ['display' => 'Farbe der Abdunkelung'],
         'overlay_opacity' => ['display' => 'Deckkraft der Abdunkelung (%)'],
         'overlay_blur' => ['display' => 'Unschärfe der Website dahinter (px)'],
+        'close_style' => [
+            'display' => 'Form',
+            'instructions' => 'Nur Kreuz: Ein leichter Schein hält es auf einem Bild sichtbar.',
+            'options' => ['circle' => 'Rund', 'square' => 'Eckig', 'plain' => 'Nur Kreuz'],
+        ],
+        'close_size' => [
+            'display' => 'Größe',
+            'options' => ['small' => 'Klein', 'medium' => 'Mittel', 'large' => 'Groß'],
+        ],
+        'close_colors' => [
+            'display' => 'Eigene Farben',
+            'instructions' => 'Aus: Das Kreuz übernimmt die Textfarbe und sein Hintergrund die Fensterfarbe.',
+        ],
+        'close_color' => [
+            'display' => 'Farbe des Kreuzes',
+            'instructions' => 'Es muss sich von seinem Hintergrund abheben (Kontrast von mindestens 3:1).',
+        ],
+        'close_background' => ['display' => 'Hintergrund der Schaltfläche'],
         'corners' => [
             'display' => 'Ecken',
             'options' => ['square' => 'Eckig', 'rounded' => 'Abgerundet'],
@@ -257,6 +291,7 @@ return [
             'display' => 'Nur wenn die Adresse enthält',
             'instructions' => 'Für eine Kampagne, zum Beispiel `utm_source=newsletter`. Gilt für den ganzen Besuch.',
         ],
+        'priority_notice' => ['display' => 'Priorität'],
         'starts_at' => ['display' => 'Beginn'],
         'ends_at' => ['display' => 'Ende'],
         'after_close' => [
@@ -315,8 +350,31 @@ return [
         'widget_all' => 'Alle Pop-ups',
     ],
 
+    // Hinweis in der rechten Spalte: andere Pop-ups kommen vor diesem (Priority).
+    'priority' => [
+        'title' => 'Andere Pop-ups kommen vor diesem',
+        'intro' => 'Pro Seite öffnet sich nur ein Pop-up von selbst: das oberste in der Liste, das seine Bedingungen erfüllt. Diese Pop-ups stehen weiter oben und zielen ebenfalls auf einige seiner Seiten:',
+        'help' => 'Auf diesen Seiten öffnet sich dieses nur von selbst, wenn die oberen es nicht können (anderes Gerät, Zeitraum, vom Besucher bereits geschlossen…). Damit es zuerst kommt, verschieben Sie es in der Liste nach oben. Nach den gespeicherten Einstellungen.',
+        'list' => 'Liste der Pop-ups öffnen',
+        'quoted' => '„:name“',
+        'colon' => ':',
+        'all_pages' => 'alle Seiten',
+        'all_but' => 'alle Seiten außer :pages',
+        'and_more' => ':pages und :count weitere Seite|:pages und :count weitere Seiten',
+        'and_others' => ':pages und weitere Seiten',
+        'conditions' => [
+            'mobile' => 'auf Handys',
+            'desktop' => 'auf Computern',
+            'new' => 'neue Besucher',
+            'returning' => 'wiederkehrende Besucher',
+            'min_pages' => 'ab Seite :count des Besuchs',
+            'param' => 'Adresse mit :param',
+        ],
+    ],
+
     'validation' => [
         'contrast' => 'Der Text ist auf dieser Farbe schwer lesbar (Kontrast :ratio:1). Nötig sind mindestens :min:1.',
+        'close_contrast' => 'Das Kreuz ist auf diesem Hintergrund schwer zu erkennen (Kontrast :ratio:1). Nötig sind mindestens :min:1.',
         'decimal_separator' => ',',
     ],
 

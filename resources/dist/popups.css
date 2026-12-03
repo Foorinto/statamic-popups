@@ -2,7 +2,8 @@
  * Foorintodev Popups — styles par défaut.
  *
  * Les réglages du CP arrivent en variables sur chaque fenêtre (attribut style) :
- * --pp-bg, --pp-text, --pp-btn-bg, --pp-btn-text, --pp-overlay, --pp-blur, --pp-width.
+ * --pp-bg, --pp-text, --pp-btn-bg, --pp-btn-text, --pp-overlay, --pp-blur, --pp-width,
+ * --pp-close-color, --pp-close-bg (croix à ses propres couleurs), --pp-media-height.
  * Un site peut redéfinir les autres variables (html .pp { --pp-pad: 2rem; }) ou ne pas
  * charger ce fichier du tout : {{ popups styles="false" }}.
  */
@@ -15,6 +16,8 @@
   --pp-speed: 200ms;
   --pp-z: 990; /* fenêtres flottantes : sous le bandeau cookies (1000) */
   --pp-edge: 1rem; /* marge avec le bord de l'écran */
+  --pp-close-size: 2.25rem; /* bouton de fermeture */
+  --pp-close-icon: 20px; /* croix */
 
   box-sizing: border-box;
   width: min(var(--pp-width, 560px), calc(100vw - 2 * var(--pp-edge)));
@@ -90,24 +93,27 @@ html:has(.pp:modal) {
   z-index: 2;
   display: grid;
   place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: var(--pp-close-size);
+  height: var(--pp-close-size);
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  color: var(--pp-text);
-  background: var(--pp-bg);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pp-text) 18%, transparent);
+  color: var(--pp-close-color, var(--pp-text));
+  background: var(--pp-close-bg, var(--pp-bg));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pp-close-color, var(--pp-text)) 18%, transparent);
   cursor: pointer;
 }
 
 .pp__close svg {
   display: block;
+  width: var(--pp-close-icon);
+  height: var(--pp-close-icon);
 }
 
 .pp__title {
-  margin: 0 2.5rem 0.5em 0;
+  /* place de la croix */
+  margin: 0 calc(var(--pp-close-size) + 0.25rem) 0.5em 0;
   color: inherit;
   font-size: 1.5em;
   line-height: 1.2;
@@ -367,7 +373,7 @@ html:has(.pp:modal) {
 }
 
 .pp--align-center .pp__title {
-  margin-inline: 2.5rem;
+  margin-inline: calc(var(--pp-close-size) + 0.25rem);
 }
 
 .pp--align-center .pp__actions,
@@ -384,6 +390,23 @@ html:has(.pp:modal) {
 
 .pp--shadow-none { --pp-shadow: none; }
 .pp--shadow-strong { --pp-shadow: 0 24px 64px rgb(0 0 0 / 0.35); }
+
+/* ---------- Bouton de fermeture ---------- */
+
+.pp--close-small { --pp-close-size: 1.75rem; --pp-close-icon: 16px; }
+.pp--close-large { --pp-close-size: 2.75rem; --pp-close-icon: 24px; }
+
+.pp--close-square .pp__close {
+  border-radius: var(--pp-btn-radius);
+}
+
+/* Croix seule : sans fond ni contour ; un halo de la couleur de la fenêtre la garde
+   visible sur une image (posée au-dessus ou en fond). */
+.pp.pp--close-plain .pp__close {
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 0 1px var(--pp-bg)) drop-shadow(0 0 3px var(--pp-bg));
+}
 
 /* ---------- Média ---------- */
 
@@ -406,6 +429,13 @@ html:has(.pp:modal) {
 .pp__media--video video {
   max-height: 50dvh;
   object-fit: cover;
+}
+
+/* Hauteur choisie (image au-dessus du texte) : l'image est recadrée, autour de son point
+   d'intérêt (object-position posé sur l'image). Réduite sur un écran peu haut. */
+.pp--media-height .pp__media--image img {
+  height: min(var(--pp-media-height), 60dvh);
+  max-height: none;
 }
 
 /* Côte à côte quand la fenêtre est assez large, l'un sous l'autre sinon. */
@@ -632,7 +662,7 @@ html:has(.pp:modal) {
     grid-template-areas: "content actions" "note actions";
     align-items: center;
     column-gap: 2rem;
-    padding-right: 3.5rem;
+    padding-right: calc(var(--pp-close-size) + 1.25rem);
   }
 
   .pp--bar .pp__content { grid-area: content; }

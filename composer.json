@@ -2,7 +2,7 @@
     "name": "foorintodev/statamic-popups",
     "description": "Pop-ups pour Statamic : contenu (titre, texte, image ou vidéo, boutons, formulaire), apparence, déclencheurs, pages ciblées et fréquence d'affichage réglables dans le CP, statistiques sans donnée personnelle, compatible avec le cache statique complet. Gratuit.",
     "type": "statamic-addon",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "license": "MIT",
     "autoload": {
         "psr-4": {

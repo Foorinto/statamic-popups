@@ -34,6 +34,10 @@ return [
             'display' => 'Colours',
             'instructions' => 'Text that is too faint on its background is refused: it must stay readable for everyone (contrast of at least 4.5:1).',
         ],
+        'close' => [
+            'display' => 'Close button',
+            'instructions' => 'The cross in the top right corner. It is always shown: everyone must be able to close the popup.',
+        ],
         'finish' => ['display' => 'Finishing touches'],
         'auto' => [
             'display' => 'Automatic opening',
@@ -110,6 +114,10 @@ return [
             'instructions' => 'On the left or right, the media moves above on mobile. Background: image only.',
             'options' => ['top' => 'Above', 'left' => 'Left', 'right' => 'Right', 'background' => 'Background'],
         ],
+        'media_height' => [
+            'display' => 'Image height (px)',
+            'instructions' => 'Empty: the image keeps its proportions. Otherwise it is cropped around its focal point (set in the assets). On a small screen, never more than 60% of its height.',
+        ],
         'buttons' => [
             'display' => 'Buttons',
             'add_row' => 'Add a button',
@@ -123,7 +131,15 @@ return [
                 'new_tab' => ['display' => 'In a new tab'],
                 'style' => [
                     'display' => 'Style',
-                    'options' => ['primary' => 'Primary', 'secondary' => 'Secondary'],
+                    'options' => ['primary' => 'Primary', 'secondary' => 'Secondary', 'custom' => 'Custom'],
+                ],
+                'custom_background' => [
+                    'display' => 'Button colour',
+                    'instructions' => 'Click the swatch to pick any colour, or type its code (#c0392b).',
+                ],
+                'custom_text_color' => [
+                    'display' => 'Text colour',
+                    'instructions' => 'Readable on the button colour (contrast of at least 4.5:1).',
                 ],
             ],
         ],
@@ -180,6 +196,24 @@ return [
         'overlay_color' => ['display' => 'Overlay colour'],
         'overlay_opacity' => ['display' => 'Overlay opacity (%)'],
         'overlay_blur' => ['display' => 'Blur of the site behind (px)'],
+        'close_style' => [
+            'display' => 'Shape',
+            'instructions' => 'Cross only: a faint halo keeps it visible on an image.',
+            'options' => ['circle' => 'Round', 'square' => 'Square', 'plain' => 'Cross only'],
+        ],
+        'close_size' => [
+            'display' => 'Size',
+            'options' => ['small' => 'Small', 'medium' => 'Medium', 'large' => 'Large'],
+        ],
+        'close_colors' => [
+            'display' => 'Own colours',
+            'instructions' => 'Off: the cross takes the text colour and its background the window colour.',
+        ],
+        'close_color' => [
+            'display' => 'Cross colour',
+            'instructions' => 'It must stand out from its background (contrast of at least 3:1).',
+        ],
+        'close_background' => ['display' => 'Button background'],
         'corners' => [
             'display' => 'Corners',
             'options' => ['square' => 'Square', 'rounded' => 'Rounded'],
@@ -257,6 +291,7 @@ return [
             'display' => 'Only if the address contains',
             'instructions' => 'For a campaign, for example `utm_source=newsletter`. Remembered for the whole visit.',
         ],
+        'priority_notice' => ['display' => 'Priority'],
         'starts_at' => ['display' => 'Start'],
         'ends_at' => ['display' => 'End'],
         'after_close' => [
@@ -315,8 +350,31 @@ return [
         'widget_all' => 'All pop-ups',
     ],
 
+    // Notice in the right-hand column: other popups come before this one (Priority).
+    'priority' => [
+        'title' => 'Other popups come before this one',
+        'intro' => 'Only one popup opens by itself on a page: the highest in the list that meets its conditions. These popups are higher up and also target some of its pages:',
+        'help' => 'On these pages, this one only opens by itself when the ones above cannot (other device, period, already closed by the visitor…). To put it first, move it up the list. Based on the saved settings.',
+        'list' => 'Open the list of popups',
+        'quoted' => '“:name”',
+        'colon' => ':',
+        'all_pages' => 'all pages',
+        'all_but' => 'all pages except :pages',
+        'and_more' => ':pages and :count other page|:pages and :count other pages',
+        'and_others' => ':pages and other pages',
+        'conditions' => [
+            'mobile' => 'on mobile',
+            'desktop' => 'on desktop',
+            'new' => 'new visitors',
+            'returning' => 'returning visitors',
+            'min_pages' => 'from page :count of the visit',
+            'param' => 'address with :param',
+        ],
+    ],
+
     'validation' => [
         'contrast' => 'The text is hard to read on this colour (contrast :ratio:1). It needs at least :min:1.',
+        'close_contrast' => 'The cross is hard to see on this background (contrast :ratio:1). It needs at least :min:1.',
         'decimal_separator' => '.',
     ],
 

@@ -34,6 +34,10 @@ return [
             'display' => 'Couleurs',
             'instructions' => 'Un texte trop pâle sur son fond est refusé : il doit rester lisible par tous (contraste d\'au moins 4,5:1).',
         ],
+        'close' => [
+            'display' => 'Bouton de fermeture',
+            'instructions' => 'La croix en haut à droite. Elle est toujours là : tout le monde doit pouvoir fermer la pop-up.',
+        ],
         'finish' => ['display' => 'Finitions'],
         'auto' => [
             'display' => 'Ouverture automatique',
@@ -110,6 +114,10 @@ return [
             'instructions' => 'À gauche ou à droite, le média passe au-dessus sur mobile. En fond : image seulement.',
             'options' => ['top' => 'Au-dessus', 'left' => 'À gauche', 'right' => 'À droite', 'background' => 'En fond'],
         ],
+        'media_height' => [
+            'display' => 'Hauteur de l\'image (px)',
+            'instructions' => 'Vide : l\'image garde ses proportions. Sinon, elle est recadrée autour de son point d\'intérêt (réglable dans les médias). Sur un petit écran, jamais plus de 60 % de sa hauteur.',
+        ],
         'buttons' => [
             'display' => 'Boutons',
             'add_row' => 'Ajouter un bouton',
@@ -123,7 +131,15 @@ return [
                 'new_tab' => ['display' => 'Dans un nouvel onglet'],
                 'style' => [
                     'display' => 'Style',
-                    'options' => ['primary' => 'Principal', 'secondary' => 'Secondaire'],
+                    'options' => ['primary' => 'Principal', 'secondary' => 'Secondaire', 'custom' => 'Personnalisé'],
+                ],
+                'custom_background' => [
+                    'display' => 'Couleur du bouton',
+                    'instructions' => 'Cliquez sur la pastille pour choisir n\'importe quelle couleur, ou tapez son code (#c0392b).',
+                ],
+                'custom_text_color' => [
+                    'display' => 'Couleur du texte',
+                    'instructions' => 'Lisible sur la couleur du bouton (contraste d\'au moins 4,5:1).',
                 ],
             ],
         ],
@@ -180,6 +196,24 @@ return [
         'overlay_color' => ['display' => 'Couleur du voile'],
         'overlay_opacity' => ['display' => 'Opacité du voile (%)'],
         'overlay_blur' => ['display' => 'Flou du site derrière (px)'],
+        'close_style' => [
+            'display' => 'Forme',
+            'instructions' => 'Croix seule : un léger halo la garde visible sur une image.',
+            'options' => ['circle' => 'Rond', 'square' => 'Carré', 'plain' => 'Croix seule'],
+        ],
+        'close_size' => [
+            'display' => 'Taille',
+            'options' => ['small' => 'Petite', 'medium' => 'Moyenne', 'large' => 'Grande'],
+        ],
+        'close_colors' => [
+            'display' => 'Couleurs à part',
+            'instructions' => 'Éteint : la croix prend la couleur du texte et son fond celle de la fenêtre.',
+        ],
+        'close_color' => [
+            'display' => 'Couleur de la croix',
+            'instructions' => 'Elle doit se voir sur son fond (contraste d\'au moins 3:1).',
+        ],
+        'close_background' => ['display' => 'Fond du bouton'],
         'corners' => [
             'display' => 'Angles',
             'options' => ['square' => 'Carrés', 'rounded' => 'Arrondis'],
@@ -257,6 +291,7 @@ return [
             'display' => 'Seulement si l\'adresse contient',
             'instructions' => 'Pour une campagne, par exemple `utm_source=newsletter`. Retenu pendant toute la visite.',
         ],
+        'priority_notice' => ['display' => 'Priorité'],
         'starts_at' => ['display' => 'Début'],
         'ends_at' => ['display' => 'Fin'],
         'after_close' => [
@@ -315,8 +350,32 @@ return [
         'widget_all' => 'Toutes les pop-ups',
     ],
 
+    // Avertissement de la colonne de droite : d'autres pop-ups passent avant celle-ci (Priority).
+    'priority' => [
+        'title' => 'D\'autres pop-ups passent avant celle-ci',
+        'intro' => 'Une seule pop-up s\'ouvre toute seule par page : la plus haute de la liste qui remplit ses conditions. Ces pop-ups sont plus haut et visent aussi certaines de ses pages :',
+        'help' => 'Sur ces pages, celle-ci ne s\'ouvre toute seule que si les précédentes ne le peuvent pas (autre appareil, période, déjà fermées par le visiteur…). Pour qu\'elle passe avant, faites-la remonter dans la liste. D\'après les réglages enregistrés.',
+        'list' => 'Ouvrir la liste des pop-ups',
+        'quoted' => '« :name »',
+        // Avant la liste des pages (espace insécable devant le deux-points en français).
+        'colon' => "\u{00A0}:",
+        'all_pages' => 'toutes les pages',
+        'all_but' => 'toutes les pages sauf :pages',
+        'and_more' => ':pages et :count autre page|:pages et :count autres pages',
+        'and_others' => ':pages et d\'autres pages',
+        'conditions' => [
+            'mobile' => 'sur mobile',
+            'desktop' => 'sur ordinateur',
+            'new' => 'nouveaux visiteurs',
+            'returning' => 'visiteurs qui reviennent',
+            'min_pages' => 'à partir de la page :count de la visite',
+            'param' => 'adresse avec :param',
+        ],
+    ],
+
     'validation' => [
         'contrast' => 'Le texte est difficile à lire sur cette couleur (contraste :ratio:1). Il faut au moins :min:1.',
+        'close_contrast' => 'La croix est difficile à voir sur ce fond (contraste :ratio:1). Il faut au moins :min:1.',
         'decimal_separator' => ',',
     ],
 

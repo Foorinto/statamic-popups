@@ -5,10 +5,12 @@ Pop-ups réglables depuis le CP de Statamic 6, sans toucher au code. **Gratuit (
 - **Une pop-up = une entrée** de la collection « Pop-ups » : autant de pop-ups que voulu,
   brouillon ou publiée, droits de Statamic, multisite.
 - **Contenu** : titre, texte riche, image ou vidéo (fichier, YouTube, Vimeo), boutons
-  (ouvrir une page ou fermer), formulaire Statamic, petit texte en bas.
+  (ouvrir une page ou fermer ; principal, secondaire ou à ses propres couleurs), formulaire
+  Statamic, petit texte en bas.
 - **Apparence** : fenêtre centrée, coin, barre ou plein écran ; largeur, marges, couleurs,
-  voile et flou derrière, angles, ombre, animation. Un texte peu lisible sur sa couleur est
-  refusé (contraste d'au moins 4,5:1).
+  voile et flou derrière, bouton de fermeture (forme, taille, couleurs), angles, ombre,
+  animation. Un texte peu lisible sur sa couleur est refusé (contraste d'au moins 4,5:1),
+  une croix peu visible aussi (3:1).
 - **Ouverture automatique** après un délai, au défilement, avant de partir ou après un moment
   sans activité ; **ou par un bouton ou un lien du site**.
 - **Ciblage** : pages choisies ou exclues (avec leurs sous-pages), collections entières,
@@ -18,7 +20,8 @@ Pop-ups réglables depuis le CP de Statamic 6, sans toucher au code. **Gratuit (
   la pop-up revient à chaque page, à la visite suivante, après X jours ou plus jamais ;
   nombre d'affichages au plus ; « Réafficher à tout le monde ».
 - **Priorité** : l'ordre de la liste du CP. Une seule pop-up s'ouvre d'elle-même par page,
-  jamais par-dessus une autre ni par-dessus le bandeau cookies.
+  jamais par-dessus une autre ni par-dessus le bandeau cookies. Le formulaire prévient quand
+  une pop-up plus haute vise les mêmes pages.
 - **Aperçu en direct** dans le formulaire du CP, sans enregistrer.
 - **Statistiques sans donnée personnelle** : affichages, fermetures, actions, formulaires
   envoyés, taux d'action ; onglet de chaque pop-up et widget du tableau de bord.
@@ -66,8 +69,8 @@ s'affiche sur le site avant de la publier. Le formulaire a six onglets.
 
 | Onglet | Réglages |
 |---|---|
-| **Contenu** | nom (interne, jamais montré), titre, description, image ou vidéo et sa place (au-dessus, à gauche, à droite, en fond), boutons, formulaire, petit texte |
-| **Apparence** | forme (fenêtre centrée, dans un coin, barre, plein écran), largeur, marges, alignement, couleurs de la fenêtre, du texte et des boutons, voile (couleur, opacité, flou du site derrière), angles, ombre, animation, fermer en cliquant à côté, classe CSS |
+| **Contenu** | nom (interne, jamais montré), titre, description, image ou vidéo et sa place (au-dessus, à gauche, à droite, en fond), hauteur de l'image au-dessus, boutons (texte, page à ouvrir ou fermeture, style principal, secondaire ou personnalisé avec sa couleur et celle de son texte), formulaire, petit texte |
+| **Apparence** | forme (fenêtre centrée, dans un coin, barre, plein écran), largeur, marges, alignement, couleurs de la fenêtre, du texte et des boutons, voile (couleur, opacité, flou du site derrière), bouton de fermeture (rond, carré ou croix seule ; petit, moyen ou grand ; couleurs de la fenêtre ou à part), fermer en cliquant à côté, angles, ombre, animation, classe CSS |
 | **Déclenchement** | ouvrir après un délai, au défilement (% de la page), avant de partir (souris qui quitte la page par le haut, ordinateur seulement), après un moment sans activité ; aucun choix : seulement par un bouton du site |
 | **Ciblage** | tout le site, seulement certaines pages, ou tout sauf certaines pages ; appareils ; visiteurs ; à partir de la page n° X ; paramètre d'adresse ; début et fin |
 | **Fréquence** | après une fermeture, après une action, nombre d'affichages au plus, « Réafficher à tout le monde » |
@@ -80,6 +83,15 @@ format d'origine. Les SVG et GIF sont gardés tels quels.
 **Priorité** : CP › Collections › Pop-ups › Réorganiser. Quand plusieurs pop-ups pourraient
 s'ouvrir d'elles-mêmes sur une page, c'est la première de la liste qui l'emporte (une seule
 par page). Une pop-up en attente (fréquence, appareil…) laisse sa place à la suivante.
+
+Le formulaire d'une pop-up le signale dans sa colonne de droite : « D'autres pop-ups passent
+avant celle-ci », avec pour chacune les pages en commun (« /cours », « toutes les pages sauf
+/contact »…) et ses conditions plus étroites (« sur mobile », « nouveaux visiteurs »…). Rien
+n'est signalé pour une pop-up sans ouverture automatique (l'ordre ne compte pas pour un bouton),
+ni pour des pop-ups qui ne peuvent pas viser le même visiteur au même moment (mobile et
+ordinateur, nouveaux et revenus, périodes séparées). Le calcul se fait avec les réglages
+enregistrés et compare les pages publiées du site (1 000 au plus) et les adresses écrites sans
+`*` ; une adresse avec `*` qui ne correspond à aucune page de Statamic n'est pas vue.
 
 ## Ouvrir une pop-up depuis le site
 
@@ -230,6 +242,27 @@ déjà lui-même ce cas : `POPUPS_FLUSH_STATIC_CACHE=false`.
 Tout le reste (dates, appareil, visiteur, fréquence, déclencheurs) se décide dans le
 navigateur : une page en cache reste juste pour tous les visiteurs.
 
+## Image, boutons et bouton de fermeture
+
+- **Hauteur de l'image** (image au-dessus du texte, sauf pour une barre) : vide, l'image garde
+  ses proportions (au plus la moitié de la hauteur de l'écran) ; avec une hauteur (80 à
+  1 000 px), elle est recadrée. Sur un écran peu haut, jamais plus de 60 % de sa hauteur.
+- Une image recadrée (hauteur choisie, à côté du texte, en fond) garde son **point
+  d'intérêt** : celui réglé dans les médias de Statamic (CP › Médias › l'image › point
+  d'intérêt), sinon le centre.
+- **Boutons** : « Principal » prend les couleurs des boutons principaux (onglet Apparence),
+  « Secondaire » la couleur du texte sur fond transparent, « Personnalisé » ses deux couleurs
+  à lui : celle du bouton et celle de son texte, n'importe lesquelles (clic sur la pastille :
+  sélecteur de couleurs du système, ou code comme `#c0392b`). Un texte illisible sur son
+  bouton est refusé (contraste d'au moins 4,5:1). Classe `pp-btn--custom`, couleurs en
+  variables `--pp-btn-bg` et `--pp-btn-text` sur le bouton.
+- **Bouton de fermeture** : la croix en haut à droite, toujours là (avec la touche Échap).
+  Rond, carré (arrondi comme les boutons) ou croix seule, sans fond : un léger halo de la
+  couleur de la fenêtre la garde visible sur une image. Trois tailles (28, 36 ou 44 px).
+  Sans « couleurs à part », elle prend la couleur du texte et son fond celle de la fenêtre ;
+  avec, une croix trop peu visible sur son fond (ou sur la fenêtre pour la croix seule) est
+  refusée : contraste d'au moins 3:1, le seuil des WCAG pour une icône.
+
 ## Habillage
 
 Les réglages du CP couvrent les couleurs et les formes. Pour aller plus loin :
@@ -244,15 +277,17 @@ Les réglages du CP couvrent les couleurs et les formes. Pour aller plus loin :
     --pp-speed: 300ms;       /* durée de l'animation */
     --pp-edge: 1.5rem;       /* marge avec le bord de l'écran */
     --pp-z: 990;             /* fenêtres sans voile : sous le bandeau cookies (1000) */
+    --pp-close-size: 2.5rem; /* bouton de fermeture */
+    --pp-close-icon: 22px;   /* croix */
   }
   ```
-  Les couleurs et la largeur réglées dans le CP arrivent en variables sur chaque fenêtre
-  (`--pp-bg`, `--pp-text`, `--pp-btn-bg`, `--pp-btn-text`, `--pp-overlay`, `--pp-blur`,
-  `--pp-width`) ;
+  Les couleurs, la largeur et la hauteur réglées dans le CP arrivent en variables sur chaque
+  fenêtre (`--pp-bg`, `--pp-text`, `--pp-btn-bg`, `--pp-btn-text`, `--pp-overlay`,
+  `--pp-blur`, `--pp-width`, `--pp-close-color`, `--pp-close-bg`, `--pp-media-height`) ;
 - une **classe CSS** par pop-up (onglet Apparence) ;
 - les classes de l'addon : `.pp` (la fenêtre), `.pp--modal`, `.pp--corner`, `.pp--bar`,
   `.pp--fullscreen`, `.pp__title`, `.pp__text`, `.pp__media`, `.pp__actions`, `.pp-btn`,
-  `.pp-btn--primary`, `.pp-btn--secondary`, `.pp__close`, `.pp-field`… ;
+  `.pp-btn--primary`, `.pp-btn--secondary`, `.pp-btn--custom`, `.pp__close`, `.pp-field`… ;
 - ou aucune CSS de l'addon : `{{ popups styles="false" }}`.
 
 ## JavaScript
@@ -309,6 +344,7 @@ formulaire apportées par les nouvelles versions de l'addon.
 
 `src/Popup.php` (lecture et vérification d'une pop-up : tout ce qui va dans la page est
 contrôlé), `src/PopupBlueprint.php` (formulaire du CP), `src/Targeting.php` (pages visées),
+`src/Priority.php` (pop-ups qui passent avant une autre, avertissement du formulaire),
 `src/Renderer.php` et `resources/views/` (rendu), `src/Tags/Popups.php` (balise),
 `src/Support/Preview.php` et `src/Http/Controllers/PreviewController.php` (aperçu),
 `src/Stats/` et `src/Widgets/Popups.php` (statistiques), `src/Listeners/` (découverts par

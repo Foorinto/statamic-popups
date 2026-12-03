@@ -2,13 +2,13 @@
 
 namespace Foorintodev\Popups;
 
+use Foorintodev\Popups\Rules\CloseContrast;
 use Foorintodev\Popups\Rules\Contrast;
 use Foorintodev\Popups\Stats\Report;
 use Foorintodev\Popups\Support\Lang;
 use Foorintodev\Popups\Support\Popups;
 use Statamic\Contracts\Entries\Entry;
 use Statamic\Facades\AssetContainer;
-use Statamic\Facades\Collection;
 use Statamic\Statamic;
 
 /**
@@ -80,6 +80,13 @@ class PopupBlueprint
                             'default' => 'top',
                             'unless' => ['media_type' => 'equals none'],
                         ]),
+                        // Vide : l'image garde ses proportions. Pas pour une barre (image à côté
+                        // du texte sur un écran large).
+                        static::field('media_height', 'integer', [
+                            'width' => 50,
+                            'validate' => ['nullable', 'integer', 'min:'.Popup::MIN_MEDIA_HEIGHT, 'max:'.Popup::MAX_MEDIA_HEIGHT],
+                            'if' => ['media_type' => 'equals image', 'media_position' => 'equals top', 'format' => 'not bar'],
+                        ]),
                     ]),
                     static::section('buttons', [
                         static::field('buttons', 'grid', [
@@ -94,7 +101,7 @@ class PopupBlueprint
                                     'width' => 50,
                                 ], 'buttons.fields.action'),
                                 static::field('url', 'link', [
-                                    'collections' => static::routableCollections(),
+                                    'collections' => Popups::routableCollections(),
                                     'if' => ['action' => 'equals link'],
                                 ], 'buttons.fields.url'),
                                 static::field('new_tab', 'toggle', [
@@ -103,10 +110,18 @@ class PopupBlueprint
                                     'if' => ['action' => 'equals link'],
                                 ], 'buttons.fields.new_tab'),
                                 static::field('style', 'button_group', [
-                                    'options' => static::options('buttons.fields.style', ['primary', 'secondary']),
+                                    'options' => static::options('buttons.fields.style', ['primary', 'secondary', 'custom']),
                                     'default' => 'primary',
                                     'width' => 50,
                                 ], 'buttons.fields.style'),
+                                // Bouton à ses propres couleurs : n'importe laquelle (sélecteur du
+                                // système ou code), le texte doit rester lisible dessus.
+                                static::field('custom_background', 'color', static::color('#1a1a1a', 50) + [
+                                    'if' => ['style' => 'equals custom'],
+                                ], 'buttons.fields.custom_background'),
+                                static::field('custom_text_color', 'color', static::color('#ffffff', 50, 'custom_background') + [
+                                    'if' => ['style' => 'equals custom'],
+                                ], 'buttons.fields.custom_text_color'),
                             ],
                         ]),
                     ]),
@@ -198,6 +213,29 @@ class PopupBlueprint
                             'if' => ['overlay' => true],
                         ]),
                     ]),
+                    static::section('close', [
+                        static::field('close_style', 'button_group', [
+                            'options' => static::options('close_style', ['circle', 'square', 'plain']),
+                            'default' => 'circle',
+                            'width' => 50,
+                        ]),
+                        static::field('close_size', 'button_group', [
+                            'options' => static::options('close_size', ['small', 'medium', 'large']),
+                            'default' => 'medium',
+                            'width' => 50,
+                        ]),
+                        // Éteint : la croix suit les couleurs de la fenêtre (texte et fond).
+                        static::field('close_colors', 'toggle', ['default' => false]),
+                        static::field('close_color', 'color', static::color('#1a1a1a', 50) + [
+                            'validate' => ['nullable', 'new '.CloseContrast::class],
+                            'if' => ['close_colors' => true],
+                        ]),
+                        // Pas de fond pour la croix seule.
+                        static::field('close_background', 'color', static::color('#ffffff', 50) + [
+                            'if' => ['close_colors' => true, 'close_style' => 'not plain'],
+                        ]),
+                        static::field('close_on_overlay', 'toggle', ['default' => true]),
+                    ]),
                     static::section('finish', [
                         static::field('corners', 'button_group', [
                             'options' => static::options('corners', ['square', 'rounded']),
@@ -220,9 +258,7 @@ class PopupBlueprint
                             'default' => 'fade',
                             'width' => 50,
                         ]),
-                        static::field('close_on_overlay', 'toggle', ['default' => true, 'width' => 50]),
                         static::field('css_class', 'text', [
-                            'width' => 50,
                             // Une ou plusieurs classes CSS, rien d'autre (la valeur va dans un attribut).
                             'validate' => ['nullable', 'regex:/^[A-Za-z_][A-Za-z0-9_\- ]*$/', 'max:100'],
                         ]),
@@ -276,7 +312,7 @@ class PopupBlueprint
                             'default' => 'all',
                         ]),
                         static::field('pages', 'entries', [
-                            'collections' => static::routableCollections(),
+                            'collections' => Popups::routableCollections(),
                             'mode' => 'default',
                             'create' => false,
                             'width' => 66,
@@ -376,10 +412,27 @@ class PopupBlueprint
                 // montré quand elle devient un onglet sur un écran étroit (sinon « Sidebar »).
                 'sidebar' => [
                     'display' => Lang::cp('tabs.sidebar'),
-                    'sections' => [['fields' => []]],
+                    'sections' => [['fields' => static::priorityNotice($entry)]],
                 ],
             ],
         ];
+    }
+
+    /**
+     * Avertissement « d'autres pop-ups passent avant celle-ci » (Priority), dans la colonne de
+     * droite pour être vu depuis tous les onglets. Seulement sur la page d'édition du CP : le
+     * blueprint sert aussi à la liste des pop-ups et à l'affichage du site, où le calcul (pages
+     * du site comparées) n'a pas lieu d'être. Rien quand aucune pop-up ne passe avant.
+     */
+    private static function priorityNotice(?Entry $entry): array
+    {
+        if (! $entry?->id() || ! request()->routeIs('statamic.cp.collections.entries.edit')) {
+            return [];
+        }
+
+        $html = Priority::notice($entry);
+
+        return $html === '' ? [] : [static::field('priority_notice', 'html', ['html' => $html, 'hide_display' => true])];
     }
 
     private static function tab(string $handle, array $sections): array
@@ -429,6 +482,9 @@ class PopupBlueprint
             'default' => $default,
             'width' => $width,
             'swatches' => ['#ffffff', '#f5f1ea', '#1a1a1a', '#000000'],
+            // N'importe quelle couleur : sélecteur du système et code hexadécimal (défaut de
+            // Statamic, écrit pour qu'il ne dépende pas d'un changement de leur côté).
+            'allow_any' => true,
         ];
 
         if ($contrastWith) {
@@ -471,16 +527,5 @@ class PopupBlueprint
         }
 
         return AssetContainer::all()->first()?->handle();
-    }
-
-    /** Collections qui ont des pages (une adresse), sauf celle des pop-ups. */
-    private static function routableCollections(): array
-    {
-        return Collection::all()
-            ->reject(fn ($collection) => $collection->handle() === Popups::collection())
-            ->filter(fn ($collection) => $collection->routes()->filter()->isNotEmpty())
-            ->map->handle()
-            ->values()
-            ->all();
     }
 }

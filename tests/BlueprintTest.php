@@ -35,13 +35,14 @@ class BlueprintTest extends TestCase
         $expected = [
             // Contenu
             'title', 'heading', 'description', 'media_type', 'image', 'video_source', 'video_file',
-            'video_url', 'video_poster', 'video_autoplay', 'media_position', 'buttons', 'form_handle',
-            'form_submit', 'form_success', 'footnote',
+            'video_url', 'video_poster', 'video_autoplay', 'media_position', 'media_height', 'buttons',
+            'form_handle', 'form_submit', 'form_success', 'footnote',
             // Apparence
             'format', 'corner_position', 'bar_position', 'size', 'width', 'padding', 'text_align',
             'background_color', 'text_color', 'button_color', 'button_text_color', 'overlay',
-            'overlay_color', 'overlay_opacity', 'overlay_blur', 'corners', 'radius', 'shadow',
-            'animation', 'close_on_overlay', 'css_class',
+            'overlay_color', 'overlay_opacity', 'overlay_blur', 'close_style', 'close_size',
+            'close_colors', 'close_color', 'close_background', 'close_on_overlay', 'corners', 'radius',
+            'shadow', 'animation', 'css_class',
             // Déclenchement
             'triggers', 'delay_seconds', 'scroll_percent', 'inactivity_seconds',
             // Ciblage
@@ -172,6 +173,80 @@ class BlueprintTest extends TestCase
         ]);
 
         $this->assertSame([], $errors);
+    }
+
+    public function test_une_croix_peu_visible_sur_son_fond_est_refusee(): void
+    {
+        app()->setLocale('fr');
+
+        $errors = $this->validationErrors([
+            'close_colors' => true,
+            'close_color' => '#bbbbbb',
+            'close_background' => '#ffffff',
+        ]);
+
+        $this->assertArrayHasKey('close_color', $errors);
+        $this->assertSame('La croix est difficile à voir sur ce fond (contraste 1,9:1). Il faut au moins 3:1.', $errors['close_color'][0]);
+    }
+
+    public function test_la_croix_seule_est_comparee_a_la_couleur_de_la_fenetre(): void
+    {
+        $values = ['close_colors' => true, 'close_style' => 'plain', 'close_color' => '#eeeeee', 'close_background' => '#000000'];
+
+        $this->assertArrayHasKey('close_color', $this->validationErrors($values + ['background_color' => '#ffffff']));
+        $this->assertSame([], $this->validationErrors($values + ['background_color' => '#1a1a1a', 'text_color' => '#ffffff']));
+    }
+
+    public function test_la_croix_est_libre_au_dela_de_3_pour_1_ou_sans_couleurs_a_part(): void
+    {
+        // 3:1 suffit pour une icône (#949494 sur blanc : 3,03:1), là où un texte demande 4,5:1.
+        $this->assertSame([], $this->validationErrors(['close_colors' => true, 'close_color' => '#949494', 'close_background' => '#ffffff']));
+
+        // Interrupteur éteint : la croix suit le texte, déjà contrôlé.
+        $this->assertSame([], $this->validationErrors(['close_colors' => false, 'close_color' => '#ffffff', 'close_background' => '#ffffff']));
+    }
+
+    public function test_les_boutons_ont_un_style_personnalise_avec_deux_couleurs_libres(): void
+    {
+        $fields = collect($this->popupBlueprint()->field('buttons')->get('fields'))->keyBy('handle');
+
+        $this->assertSame(['primary', 'secondary', 'custom'], array_keys($fields['style']['field']['options']));
+
+        foreach (['custom_background' => '#1a1a1a', 'custom_text_color' => '#ffffff'] as $handle => $default) {
+            $this->assertSame('color', $fields[$handle]['field']['type']);
+            $this->assertTrue($fields[$handle]['field']['allow_any'], "{$handle} : n'importe quelle couleur");
+            $this->assertSame($default, $fields[$handle]['field']['default']);
+            $this->assertSame(['style' => 'equals custom'], $fields[$handle]['field']['if']);
+        }
+    }
+
+    public function test_un_bouton_personnalise_illisible_est_refuse(): void
+    {
+        app()->setLocale('fr');
+
+        $errors = $this->validationErrors(['buttons' => [
+            ['label' => 'Lisible', 'action' => 'close', 'style' => 'custom', 'custom_background' => '#1a1a1a', 'custom_text_color' => '#ffffff'],
+            ['label' => 'Illisible', 'action' => 'close', 'style' => 'custom', 'custom_background' => '#ffd400', 'custom_text_color' => '#ffffff'],
+        ]]);
+
+        $this->assertSame(['buttons.1.custom_text_color'], array_keys($errors));
+        $this->assertStringContainsString('contraste 1,4:1', $errors['buttons.1.custom_text_color'][0]);
+    }
+
+    // Comparé à la couleur de SON bouton, pas à la couleur de la fenêtre (champ du même rôle à la racine).
+    public function test_le_texte_d_un_bouton_personnalise_est_compare_a_sa_couleur(): void
+    {
+        $this->assertSame([], $this->validationErrors([
+            'background_color' => '#ffffff',
+            'buttons' => [['label' => 'Ok', 'action' => 'close', 'style' => 'custom', 'custom_background' => '#000000', 'custom_text_color' => '#ffffff']],
+        ]));
+    }
+
+    public function test_la_hauteur_de_l_image_est_bornee(): void
+    {
+        $this->assertSame([], $this->validationErrors(['media_height' => 320]));
+        $this->assertArrayHasKey('media_height', $this->validationErrors(['media_height' => 20]));
+        $this->assertArrayHasKey('media_height', $this->validationErrors(['media_height' => 5000]));
     }
 
     public function test_la_classe_css_n_accepte_que_des_noms_de_classes(): void

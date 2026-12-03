@@ -38,11 +38,131 @@ class PopupTest extends TestCase
             $popup->style(),
         );
         $this->assertSame(
-            'pp pp--modal pp--align-left pp--pad-normal pp--shadow-light pp--anim-fade pp--radius-medium',
+            'pp pp--modal pp--align-left pp--pad-normal pp--shadow-light pp--anim-fade pp--radius-medium pp--close-circle pp--close-medium',
             $popup->classes(),
         );
         $this->assertNull($popup->media());
+        $this->assertNull($popup->mediaHeight());
         $this->assertSame([], $popup->buttons());
+    }
+
+    public function test_croix_forme_taille_et_couleurs(): void
+    {
+        $popup = Popup::fromEntry($this->makePopup([
+            'close_style' => 'square',
+            'close_size' => 'large',
+            'close_colors' => true,
+            'close_color' => '#FFFFFF',
+            'close_background' => '#c0392b',
+        ]));
+
+        $this->assertStringContainsString('pp--close-square pp--close-large', $popup->classes());
+        $this->assertStringEndsWith(';--pp-close-color:#ffffff;--pp-close-bg:#c0392b', $popup->style());
+    }
+
+    public function test_croix_seule_sans_fond(): void
+    {
+        $popup = Popup::fromEntry($this->makePopup([
+            'close_style' => 'plain',
+            'close_size' => 'small',
+            'close_colors' => true,
+            'close_color' => '#c0392b',
+            'close_background' => '#000000',
+        ]));
+
+        $this->assertStringContainsString('pp--close-plain pp--close-small', $popup->classes());
+        $this->assertStringContainsString('--pp-close-color:#c0392b', $popup->style());
+        $this->assertStringNotContainsString('--pp-close-bg', $popup->style(), 'La croix seule n\'a pas de fond');
+    }
+
+    public function test_sans_couleurs_a_part_la_croix_suit_la_fenetre(): void
+    {
+        // Valeurs restées d'un réglage précédent : ignorées tant que l'interrupteur est éteint.
+        $popup = Popup::fromEntry($this->makePopup([
+            'close_colors' => false,
+            'close_color' => '#c0392b',
+            'close_background' => '#000000',
+        ]));
+
+        $this->assertStringNotContainsString('--pp-close', $popup->style());
+    }
+
+    public function test_croix_valeurs_inattendues(): void
+    {
+        $popup = Popup::fromEntry($this->makePopup([
+            'close_style' => 'hexagone',
+            'close_size' => 'xxl',
+            'close_colors' => true,
+            'close_color' => 'red;position:fixed',
+            'close_background' => 'url(x)',
+        ]));
+
+        $this->assertStringContainsString('pp--close-circle pp--close-medium', $popup->classes());
+        $this->assertStringEndsWith(';--pp-close-color:#1a1a1a;--pp-close-bg:#ffffff', $popup->style());
+    }
+
+    public function test_hauteur_de_l_image_au_dessus(): void
+    {
+        $this->mediaContainer();
+        $this->upload(UploadedFile::fake()->image('paysage.jpg', 1600, 900));
+
+        $image = ['media_type' => 'image', 'image' => 'paysage.jpg'];
+
+        $popup = Popup::fromEntry($this->makePopup($image + ['media_height' => 240], 'haute'));
+        $this->assertSame(240, $popup->mediaHeight());
+        $this->assertStringContainsString('pp--media-top pp--media-height', $popup->classes());
+        $this->assertStringEndsWith(';--pp-media-height:240px', $popup->style());
+
+        // Ramenée dans ses bornes.
+        $this->assertSame(Popup::MIN_MEDIA_HEIGHT, Popup::fromEntry($this->makePopup($image + ['media_height' => 10], 'basse'))->mediaHeight());
+        $this->assertSame(Popup::MAX_MEDIA_HEIGHT, Popup::fromEntry($this->makePopup($image + ['media_height' => '5000'], 'immense'))->mediaHeight());
+
+        // Sans effet : rien de saisi, valeur illisible, image à côté ou en fond, barre.
+        foreach ([
+            'vide' => $image,
+            'illisible' => $image + ['media_height' => '300px;color:red'],
+            'gauche' => $image + ['media_height' => 240, 'media_position' => 'left'],
+            'fond' => $image + ['media_height' => 240, 'media_position' => 'background'],
+            'barre' => $image + ['media_height' => 240, 'format' => 'bar'],
+        ] as $slug => $data) {
+            $popup = Popup::fromEntry($this->makePopup($data, $slug));
+
+            $this->assertNull($popup->mediaHeight(), $slug);
+            $this->assertStringNotContainsString('pp--media-height', $popup->classes(), $slug);
+            $this->assertStringNotContainsString('--pp-media-height', $popup->style(), $slug);
+        }
+    }
+
+    public function test_hauteur_sans_effet_sur_une_video(): void
+    {
+        $popup = Popup::fromEntry($this->makePopup([
+            'media_type' => 'video',
+            'video_source' => 'embed',
+            'video_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            'media_height' => 240,
+        ]));
+
+        $this->assertNotNull($popup->media());
+        $this->assertNull($popup->mediaHeight());
+    }
+
+    public function test_point_d_interet_de_l_image(): void
+    {
+        $this->mediaContainer();
+        $this->upload(UploadedFile::fake()->image('portrait.jpg', 900, 1200), ['focus' => '35-20-1.4']);
+
+        $media = Popup::fromEntry($this->makePopup(['media_type' => 'image', 'image' => 'portrait.jpg']))->media();
+
+        $this->assertSame('35% 20%', $media['focus']);
+
+        // Centre (valeur de Statamic par défaut), décimales, bornes, valeurs illisibles.
+        $this->assertNull(Popup::focus('50-50-1'));
+        $this->assertSame('12.5% 80%', Popup::focus('12.5-80'));
+        $this->assertSame('100% 0%', Popup::focus('250-0-2'));
+
+        foreach ([null, '', 'centre', '30;color:red-20-1', '-10-20-1', ['30', '20'], '30-20px'] as $value) {
+            $this->assertNull(Popup::focus($value), json_encode($value));
+        }
     }
 
     // Une entrée écrite à la main (ou un blueprint modifié) ne peut rien glisser dans la page.
@@ -119,8 +239,8 @@ class PopupTest extends TestCase
         ]]));
 
         $this->assertSame([
-            ['label' => 'En savoir plus', 'url' => '/a-propos', 'close' => false, 'new_tab' => false, 'style' => 'primary'],
-            ['label' => 'Plus tard', 'url' => null, 'close' => true, 'new_tab' => false, 'style' => 'secondary'],
+            ['label' => 'En savoir plus', 'url' => '/a-propos', 'close' => false, 'new_tab' => false, 'style' => 'primary', 'colors' => null],
+            ['label' => 'Plus tard', 'url' => null, 'close' => true, 'new_tab' => false, 'style' => 'secondary', 'colors' => null],
         ], $popup->buttons());
     }
 
@@ -134,8 +254,33 @@ class PopupTest extends TestCase
         ]]));
 
         $this->assertSame([
-            ['label' => 'Boutique', 'url' => 'https://exemple.lu/boutique', 'close' => false, 'new_tab' => true, 'style' => 'primary'],
+            ['label' => 'Boutique', 'url' => 'https://exemple.lu/boutique', 'close' => false, 'new_tab' => true, 'style' => 'primary', 'colors' => null],
         ], $popup->buttons());
+    }
+
+    public function test_bouton_personnalise_a_ses_propres_couleurs(): void
+    {
+        $popup = Popup::fromEntry($this->makePopup(['buttons' => [
+            ['label' => 'J\'en profite', 'action' => 'link', 'url' => '/offre', 'style' => 'custom', 'custom_background' => '#C0392B', 'custom_text_color' => '#ffffff'],
+            ['label' => 'Non merci', 'action' => 'close', 'style' => 'custom', 'custom_background' => '#f5f1ea', 'custom_text_color' => '#1a1a1a'],
+        ]]));
+
+        $this->assertSame([
+            ['label' => 'J\'en profite', 'url' => '/offre', 'close' => false, 'new_tab' => false, 'style' => 'custom', 'colors' => ['background' => '#c0392b', 'text' => '#ffffff']],
+            ['label' => 'Non merci', 'url' => null, 'close' => true, 'new_tab' => false, 'style' => 'custom', 'colors' => ['background' => '#f5f1ea', 'text' => '#1a1a1a']],
+        ], $popup->buttons());
+    }
+
+    public function test_bouton_personnalise_couleurs_illisibles_remplacees(): void
+    {
+        $popup = Popup::fromEntry($this->makePopup(['buttons' => [
+            ['label' => 'Piège', 'action' => 'close', 'style' => 'custom', 'custom_background' => 'red;position:fixed', 'custom_text_color' => '"><script>'],
+            ['label' => 'Sans couleurs', 'action' => 'close', 'style' => 'custom'],
+        ]]));
+
+        $default = ['background' => '#1a1a1a', 'text' => '#ffffff'];
+
+        $this->assertSame([$default, $default], array_column($popup->buttons(), 'colors'));
     }
 
     public function test_adresses_acceptees_pour_un_bouton(): void

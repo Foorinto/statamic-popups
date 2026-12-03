@@ -10,6 +10,9 @@ final class Contrast
 {
     public const MIN_TEXT = 4.5;
 
+    /** Élément graphique d'interface (icône d'un bouton) : 3:1 (WCAG 1.4.11). */
+    public const MIN_GRAPHIC = 3.0;
+
     /** Rapport de contraste, ou null si l'une des couleurs n'est pas lisible (#rgb, #rrggbb, #rrggbbaa). */
     public static function ratio(?string $a, ?string $b): ?float
     {

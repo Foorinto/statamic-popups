@@ -4,6 +4,7 @@ namespace Foorintodev\Popups\Support;
 
 use Foorintodev\Popups\Popup;
 use Statamic\Contracts\Entries\Collection as CollectionContract;
+use Statamic\Contracts\Entries\Entry as EntryContract;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
@@ -32,18 +33,45 @@ final class Popups
      */
     public static function published(?string $site = null): array
     {
-        if (! self::collectionInstance()) {
-            return [];
-        }
-
-        return Entry::query()
-            ->where('collection', self::collection())
-            ->where('site', $site ?? Site::current()->handle())
-            ->whereStatus('published')
-            ->get()
-            ->sortBy(fn ($entry) => $entry->order() ?? PHP_INT_MAX)
+        return self::ordered($site, true)
             ->map(fn ($entry) => Popup::fromEntry($entry))
             ->reject(fn (Popup $popup) => $popup->hasEnded())
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Entrées des pop-ups d'un site (le site courant par défaut), dans l'ordre de la liste du
+     * CP. Toutes, brouillons compris, sauf avec $published.
+     *
+     * @return \Illuminate\Support\Collection<int, EntryContract>
+     */
+    public static function ordered(?string $site = null, bool $published = false): \Illuminate\Support\Collection
+    {
+        if (! self::collectionInstance()) {
+            return collect();
+        }
+
+        $query = Entry::query()
+            ->where('collection', self::collection())
+            ->where('site', $site ?? Site::current()->handle());
+
+        if ($published) {
+            $query->whereStatus('published');
+        }
+
+        return $query->get()
+            ->sortBy(fn ($entry) => $entry->order() ?? PHP_INT_MAX)
+            ->values();
+    }
+
+    /** Collections qui ont des pages (une adresse), sauf celle des pop-ups. */
+    public static function routableCollections(): array
+    {
+        return Collection::all()
+            ->reject(fn ($collection) => $collection->handle() === self::collection())
+            ->filter(fn ($collection) => $collection->routes()->filter()->isNotEmpty())
+            ->map->handle()
             ->values()
             ->all();
     }
