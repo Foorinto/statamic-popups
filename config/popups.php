@@ -19,8 +19,10 @@ return [
     // le visiteur a fait de chaque pop-up (fermée, action faite, nombre d'affichages).
     'storage_key' => env('POPUPS_STORAGE_KEY', 'popups'),
 
-    // Vide le cache statique quand une pop-up est enregistrée : les pop-ups sont écrites
-    // dans chaque page. À couper si le site le fait déjà lui-même.
+    // Met à jour le cache statique quand une pop-up est enregistrée, supprimée ou déplacée :
+    // les pop-ups sont écrites dans chaque page. Vide le cache, ou remet chaque page en cache
+    // si `statamic.static_caching.background_recache` est actif. À couper si le site le fait
+    // déjà lui-même.
     'flush_static_cache' => (bool) env('POPUPS_FLUSH_STATIC_CACHE', true),
 
     // Tant qu'un élément visible de la page correspond à ce sélecteur CSS (le bandeau cookies),

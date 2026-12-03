@@ -237,9 +237,36 @@ tous. Pour ne rien compter du tout : `POPUPS_STATS=false`.
 ## Cache statique
 
 Les pop-ups publiées sont écrites dans chaque page (contenu dans un `<template>`). Quand une
-pop-up est enregistrée ou supprimée, ou que l'ordre change, l'addon vide tout le cache statique
-(sinon une modification n'apparaîtrait qu'à la remise en cache suivante). Sur un site qui gère
-déjà lui-même ce cas : `POPUPS_FLUSH_STATIC_CACHE=false`.
+pop-up est enregistrée ou supprimée, ou que l'ordre change, toutes les pages en cache des sites
+de la collection doivent changer (sinon une modification n'apparaîtrait qu'à la remise en cache
+suivante). L'addon s'en occupe, selon le réglage `background_recache` de Statamic
+(`STATAMIC_BACKGROUND_RECACHE`, dans `config/statamic/static_caching.php`) :
+
+- **sans** (défaut de Statamic) : l'addon vide tout le cache statique. Les visiteurs suivants
+  attendent que chaque page soit recalculée.
+- **avec** : l'addon demande à Statamic de remettre en cache chaque page déjà en cache.
+  L'ancienne version reste servie jusqu'à ce que la nouvelle soit prête : aucun visiteur
+  n'attend. Rien d'autre à régler (pas de règle d'invalidation à ajouter).
+  - Avec une file d'attente (`php artisan queue:work`, réglages `warm_queue_connection` et
+    `warm_queue` de Statamic), les pages sont recalculées en tâche de fond.
+  - Avec la file `sync` (hébergement sans file d'attente), elles sont recalculées juste après
+    la réponse au CP, une seule fois même si plusieurs pop-ups changent dans la même requête,
+    une page après l'autre (le processus PHP reste occupé le temps d'une requête par page ; sur
+    un gros site, préférer une file d'attente). Sous PHP-FPM ou LiteSpeed (la plupart des
+    hébergements), la réponse est envoyée et fermée avant : l'enregistrement n'attend pas. Sous
+    le module PHP d'Apache (`mod_php`) ou `php artisan serve`, la connexion ne se ferme qu'après :
+    le CP attend la remise en cache.
+  - `php artisan serve` ne traite qu'une requête à la fois : il ne peut pas répondre à ses
+    propres demandes de remise en cache. Le lancer avec `PHP_CLI_SERVER_WORKERS=4 php artisan
+    serve --no-reload`.
+  - Le serveur appelle son propre site, à l'adresse des sites Statamic (ou `APP_URL` pour une
+    adresse relative) : elle doit répondre depuis le serveur lui-même.
+  - Si une remise en cache échoue (site injoignable depuis le serveur, page en erreur…),
+    l'erreur va dans le journal, et cette page et les suivantes sont retirées du cache : elles
+    seront recalculées à la visite suivante, aucune ne reste à l'ancienne version.
+
+Sur un site qui gère déjà lui-même ce cas : `POPUPS_FLUSH_STATIC_CACHE=false` (ni vidage, ni
+remise en cache).
 
 Tout le reste (dates, appareil, visiteur, fréquence, déclencheurs) se décide dans le
 navigateur : une page en cache reste juste pour tous les visiteurs.
@@ -379,7 +406,7 @@ formulaire apportées par les nouvelles versions de l'addon.
 | `collection` | `POPUPS_COLLECTION` | `popups` | handle de la collection des pop-ups (avant `popups:install`) |
 | `asset_container` | `POPUPS_ASSET_CONTAINER` | `null` | container des images et vidéos (`null` : le premier du site) |
 | `storage_key` | `POPUPS_STORAGE_KEY` | `popups` | clé de la mémoire dans le `localStorage` du navigateur |
-| `flush_static_cache` | `POPUPS_FLUSH_STATIC_CACHE` | `true` | vide le cache statique quand une pop-up change |
+| `flush_static_cache` | `POPUPS_FLUSH_STATIC_CACHE` | `true` | quand une pop-up change : vide le cache statique, ou le remet en cache avec `background_recache` (voir « Cache statique ») |
 | `wait_for` | `POPUPS_WAIT_FOR` | `[data-cookie-consent]` | bandeau cookies à attendre avant toute ouverture automatique (vide : rien) |
 | `stats` | `POPUPS_STATS` | `true` | statistiques |
 | `stats_limit` | `POPUPS_STATS_LIMIT` | `60` | envois des statistiques acceptés par minute et par adresse IP (0 : sans limite ; vider le cache des routes après un changement) |
