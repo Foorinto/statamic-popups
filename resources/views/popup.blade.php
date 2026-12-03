@@ -9,7 +9,8 @@
     $form = \Foorintodev\Popups\Renderer::form($popup);
 @endphp
 <template data-popup-template="{{ $slug }}">
-<dialog id="pp-{{ $slug }}" class="{{ $popup->classes() }}" style="{{ $popup->style() }}" data-pp-id="{{ $slug }}"
+{{-- data-lenis-prevent : Lenis (défilement « doux » d'un site) laisse la pop-up défiler seule. --}}
+<dialog id="pp-{{ $slug }}" class="{{ $popup->classes() }}" style="{{ $popup->style() }}" data-pp-id="{{ $slug }}" data-lenis-prevent
     @if ($heading) aria-labelledby="pp-{{ $slug }}-title" @else aria-label="{{ $text('popup.label', $lang) }}" @endif
     @if ($description) aria-describedby="pp-{{ $slug }}-text" @endif>
     <button type="button" class="pp__close" data-pp-close aria-label="{{ $text('popup.close', $lang) }}">

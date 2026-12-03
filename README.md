@@ -31,6 +31,8 @@ Pop-ups réglables depuis le CP de Statamic 6, sans toucher au code. **Gratuit (
   réduits respectés.
 - **Sobre** : JavaScript et CSS sans dépendance ni compilation, chargés seulement s'il y a une
   pop-up publiée ; image et vidéo chargées à l'ouverture ; YouTube et Vimeo seulement au clic.
+- **Indépendant du site** : même rendu et même défilement quels que soient le reset CSS, le
+  framework (Tailwind…) ou les scripts de défilement du site.
 - CP et textes du site en **français, anglais et allemand**.
 
 ## Installer
@@ -289,6 +291,48 @@ Les réglages du CP couvrent les couleurs et les formes. Pour aller plus loin :
   `.pp--fullscreen`, `.pp__title`, `.pp__text`, `.pp__media`, `.pp__actions`, `.pp-btn`,
   `.pp-btn--primary`, `.pp-btn--secondary`, `.pp-btn--custom`, `.pp__close`, `.pp-field`… ;
 - ou aucune CSS de l'addon : `{{ popups styles="false" }}`.
+
+## Compatibilité avec la CSS et le JS du site
+
+Les pop-ups s'affichent et défilent de la même façon sur n'importe quel site, quels que soient
+son reset CSS, son framework (Tailwind, Bootstrap…) ou ses scripts. Rien à régler.
+
+**CSS.** `popups.css` est du CSS pur, sans compilation, et n'est rangé dans aucun `@layer` :
+il passe devant toutes les règles d'un site rangées dans un layer (Tailwind 4 range tout
+ainsi). Tout ce qui compte pour la mise en page et la lisibilité y est écrit au lieu d'être
+laissé au navigateur : position et centrage de la fenêtre, marges, puces et numéros des
+listes, graisse du titre, couleur du texte, apparence des boutons et des champs, taille des
+images. Un reset comme `* { margin: 0 }` ou `ul { list-style: none }`, ou une règle comme
+`body > * { position: relative }`, n'y change donc rien.
+
+- La fenêtre est ajoutée directement dans `<body>` : seules les règles globales du site
+  l'atteignent. Une classe de l'addon passe devant une règle sur un élément (`h2`, `p`, `ul`,
+  `img`, `dialog`…). Les boutons, liens et champs ont une classe de plus (`.pp .pp-btn`) :
+  ils passent aussi devant `a:hover`, `button[type="submit"]` ou `input[type="email"]:focus`.
+- Les couleurs du texte, des boutons et de la croix restent celles du CP, dont le contraste
+  est vérifié, même quand le site colore `p`, `label` ou `button:hover`.
+- Ce qui vient du site, volontairement : la typographie (famille de police, taille et
+  graisse du texte courant, majuscules ou espacement des lettres qu'il donne aux titres `h2`).
+- Pour changer un style de l'addon depuis la CSS du site : les variables (voir « Habillage »),
+  ou une règle au moins aussi précise que celle de l'addon, par exemple
+  `html .pp .pp-btn { text-transform: uppercase; }`.
+
+**JavaScript.** La molette (`wheel`) et le doigt (`touchmove`) dans une pop-up ne remontent
+pas jusqu'aux scripts du site : l'addon arrête leur propagation (`stopPropagation()`) sans
+jamais les annuler, et le navigateur fait défiler la pop-up normalement. Un script de
+défilement « doux » ou de sections plein écran qui écoute `window` et annule ces événements
+(`preventDefault()`) ne bloque donc plus la pop-up, et la page ne bouge plus derrière. Chaque
+fenêtre porte aussi `data-lenis-prevent`, que [Lenis](https://github.com/darkroomengineering/lenis)
+respecte.
+
+- **Limite** : un écouteur du site posé en phase de capture
+  (`addEventListener('wheel', fn, { capture: true })`) reçoit l'événement avant la pop-up. Il
+  le voit toujours et peut encore l'annuler. Ce script doit alors ignorer ce qui vient d'une
+  pop-up : `if (event.target.closest('dialog.pp')) return;`.
+- Les touches du clavier (espace, flèches) ne sont pas concernées : un script qui les
+  intercepte pour faire défiler la page le fait aussi derrière une pop-up ouverte.
+- Le déclencheur « inactivité » de l'addon écoute en phase de capture : faire défiler une
+  pop-up compte bien comme une activité.
 
 ## JavaScript
 

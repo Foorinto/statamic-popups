@@ -6,6 +6,20 @@
  * --pp-close-color, --pp-close-bg (croix à ses propres couleurs), --pp-media-height.
  * Un site peut redéfinir les autres variables (html .pp { --pp-pad: 2rem; }) ou ne pas
  * charger ce fichier du tout : {{ popups styles="false" }}.
+ *
+ * Indépendante de la CSS du site (reset, framework, règles globales) :
+ * - CSS pure, hors de tout @layer : elle passe devant toute règle rangée dans un layer,
+ *   quelle que soit sa spécificité (Tailwind 4, par exemple, range tout ainsi).
+ * - Rien de ce qui compte pour la mise en page et la lisibilité n'est laissé à la feuille du
+ *   navigateur (position de la fenêtre, marges, puces, graisse du titre, couleurs, apparence
+ *   des boutons et des champs…) : la moindre règle du site passe devant elle.
+ * - La fenêtre est ajoutée dans <body> : seules les règles globales du site l'atteignent
+ *   (h2, ul, p, dialog, body > *…). Une classe (0,1,0) passe devant une règle sur un élément.
+ *   Les boutons, liens et champs, visés aussi par a:hover ou button[type="submit"] (0,1,1),
+ *   ont une classe de plus (.pp .pp-btn, 0,2,0).
+ * - Ce qui vient du site, volontairement : sa typographie (font: inherit, famille de police et
+ *   majuscules ou espacement des lettres qu'il donne aux titres h2). Tailles, graisses,
+ *   couleurs, espacements et formes sont ceux de l'addon.
  */
 
 .pp {
@@ -19,10 +33,20 @@
   --pp-close-size: 2.25rem; /* bouton de fermeture */
   --pp-close-icon: 20px; /* croix */
 
+  /* Centrée sur l'écran, avec ou sans voile ; les formats (plus bas) ajustent inset, marges
+     et taille. Jamais laissé à dialog:modal : un reset (* { margin: 0 }) ou une règle comme
+     body > * { position: relative } la colleraient en haut à gauche. */
+  position: fixed;
+  inset: 0;
+  z-index: var(--pp-z); /* sans effet avec un voile : la fenêtre est alors au-dessus de tout */
   box-sizing: border-box;
   width: min(var(--pp-width, 560px), calc(100vw - 2 * var(--pp-edge)));
+  min-width: 0;
   max-width: none;
+  height: fit-content;
+  min-height: 0;
   max-height: calc(100dvh - 2 * var(--pp-edge));
+  margin: auto;
   padding: 0;
   border: 0;
   border-radius: var(--pp-radius);
@@ -35,12 +59,24 @@
   text-align: left;
   container: pp / inline-size;
   opacity: 0;
+  transform: none;
   transition: opacity var(--pp-speed) ease, transform var(--pp-speed) ease;
 }
 
 .pp[open] {
   display: flex;
   flex-direction: column;
+}
+
+/* Fermée : sans cette règle, seule la feuille du navigateur la cache (dialog { display:
+   block } la montrerait). */
+.pp:not([open]) {
+  display: none;
+}
+
+/* Ce que popups.js cache (vignette de la vidéo, formulaire envoyé, messages, boutons). */
+.pp [hidden] {
+  display: none !important;
 }
 
 .pp *,
@@ -59,6 +95,8 @@
 }
 
 .pp::backdrop {
+  position: fixed;
+  inset: 0;
   background: var(--pp-overlay, rgb(0 0 0 / 0.6));
   -webkit-backdrop-filter: blur(var(--pp-blur, 0));
   backdrop-filter: blur(var(--pp-blur, 0));
@@ -86,7 +124,7 @@ html:has(.pp:modal) {
   padding: var(--pp-pad);
 }
 
-.pp__close {
+.pp .pp__close {
   position: absolute;
   top: 0.625rem;
   right: 0.625rem;
@@ -94,7 +132,10 @@ html:has(.pp:modal) {
   display: grid;
   place-items: center;
   width: var(--pp-close-size);
+  min-width: 0;
+  max-width: none;
   height: var(--pp-close-size);
+  min-height: 0;
   margin: 0;
   padding: 0;
   border: 0;
@@ -102,21 +143,92 @@ html:has(.pp:modal) {
   color: var(--pp-close-color, var(--pp-text));
   background: var(--pp-close-bg, var(--pp-bg));
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--pp-close-color, var(--pp-text)) 18%, transparent);
+  font: inherit;
+  line-height: 1;
+  opacity: 1;
+  transform: none;
+  -webkit-appearance: none;
+  appearance: none;
   cursor: pointer;
+}
+
+/* Survol, focus : une règle du site comme button[type="button"]:hover garderait ses couleurs. */
+.pp .pp__close:is(:hover, :focus, :active) {
+  color: var(--pp-close-color, var(--pp-text));
+  background: var(--pp-close-bg, var(--pp-bg));
 }
 
 .pp__close svg {
   display: block;
   width: var(--pp-close-icon);
+  max-width: none;
   height: var(--pp-close-icon);
+}
+
+/* Le dessin de la croix est écrit ici : ses attributs SVG passent après toute règle CSS
+   (svg path { fill: currentColor } la remplirait). */
+.pp__close path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
 }
 
 .pp__title {
   /* place de la croix */
   margin: 0 calc(var(--pp-close-size) + 0.25rem) 0.5em 0;
+  padding: 0;
+  border: 0;
+  max-width: none;
   color: inherit;
   font-size: 1.5em;
+  font-weight: 700;
   line-height: 1.2;
+  text-align: inherit;
+}
+
+/* Texte et note (Bard : paragraphes, listes, gras, italique, liens). Marges, puces et retraits
+   sont écrits ici (un reset les retire) ; la couleur reste celle de la fenêtre, dont le
+   contraste est vérifié dans le CP (p { color: #777 } du site n'y touche pas). */
+:is(.pp__text, .pp__note) :is(p, ul, ol, li, strong, b, em, i) {
+  color: inherit;
+}
+
+:is(.pp__text, .pp__note) p {
+  margin: 0 0 0.75em;
+  padding: 0;
+}
+
+:is(.pp__text, .pp__note) :is(ul, ol) {
+  margin: 0 0 0.75em;
+  padding: 0;
+  padding-inline-start: 1.5em;
+}
+
+:is(.pp__text, .pp__note) ul {
+  list-style: disc outside;
+}
+
+:is(.pp__text, .pp__note) :is(ul, ol) ul {
+  list-style-type: circle;
+}
+
+:is(.pp__text, .pp__note) ol {
+  list-style: decimal outside;
+}
+
+:is(.pp__text, .pp__note) li {
+  display: list-item;
+  margin: 0;
+  padding: 0;
+}
+
+:is(.pp__text, .pp__note) :is(strong, b) {
+  font-weight: 700;
+}
+
+:is(.pp__text, .pp__note) :is(em, i) {
+  font-style: italic;
 }
 
 .pp__text > :first-child,
@@ -129,14 +241,9 @@ html:has(.pp:modal) {
   margin-bottom: 0;
 }
 
-.pp__text p,
-.pp__text ul,
-.pp__text ol {
-  margin: 0 0 0.75em;
-}
-
 .pp a:not(.pp-btn) {
   color: inherit;
+  background: none;
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
@@ -146,11 +253,6 @@ html:has(.pp:modal) {
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: 1.25rem;
-}
-
-.pp__actions[hidden],
-.pp-btn[hidden] {
-  display: none;
 }
 
 .pp__content + .pp__actions {
@@ -166,10 +268,14 @@ html:has(.pp:modal) {
   font-size: 0.85em;
 }
 
-.pp-btn {
+.pp .pp-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
   min-height: 2.75rem;
   margin: 0;
   padding: 0.625rem 1.25rem;
@@ -177,21 +283,40 @@ html:has(.pp:modal) {
   border-radius: var(--pp-btn-radius);
   color: var(--pp-btn-text);
   background: var(--pp-btn-bg);
+  box-shadow: none;
   font: inherit;
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
+  opacity: 1;
+  transform: none;
+  -webkit-appearance: none;
+  appearance: none;
   cursor: pointer;
 }
 
-.pp-btn--secondary {
+.pp .pp-btn--secondary {
   border-color: currentColor;
   color: var(--pp-text);
   background: transparent;
 }
 
-.pp-btn:hover {
+/* Survol, focus, lien déjà visité : une règle du site comme button[type="submit"]:hover ou
+   a:visited garderait ses couleurs, sans contraste garanti. */
+.pp .pp-btn:is(:hover, :focus, :active, :visited) {
+  border-color: var(--pp-btn-bg);
+  color: var(--pp-btn-text);
+  background: var(--pp-btn-bg);
+}
+
+.pp .pp-btn--secondary:is(:hover, :focus, :active, :visited) {
+  border-color: currentColor;
+  color: var(--pp-text);
+  background: transparent;
+}
+
+.pp .pp-btn:hover {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -200,6 +325,9 @@ html:has(.pp:modal) {
   position: absolute !important;
   width: 1px;
   height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -219,11 +347,8 @@ html:has(.pp:modal) {
   display: grid;
   gap: 0.875rem;
   margin: 0;
+  padding: 0;
   text-align: start;
-}
-
-.pp__form[hidden] {
-  display: none;
 }
 
 .pp-field {
@@ -236,20 +361,27 @@ html:has(.pp:modal) {
 }
 
 .pp-field__label {
+  display: block;
+  margin: 0;
   padding: 0;
+  color: inherit;
   font-weight: 600;
 }
 
 .pp-field__help {
   margin: 0;
+  padding: 0;
+  color: inherit;
   font-size: 0.875em;
 }
 
-.pp-field input:not([type="checkbox"], [type="radio"], [type="file"]),
-.pp-field select,
-.pp-field textarea {
+.pp .pp-field input:not([type="checkbox"], [type="radio"], [type="file"]),
+.pp .pp-field select,
+.pp .pp-field textarea {
   box-sizing: border-box;
   width: 100%;
+  max-width: none;
+  height: auto;
   min-height: 2.75rem;
   margin: 0;
   padding: 0.5rem 0.75rem;
@@ -258,20 +390,33 @@ html:has(.pp:modal) {
   border-radius: var(--pp-btn-radius);
   color: var(--pp-text);
   background: var(--pp-bg);
+  box-shadow: none;
   font: inherit;
+  opacity: 1;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
-.pp-field textarea {
+/* Liste déroulante : flèche du navigateur gardée. Un site qui la remplace par une image de
+   fond (appearance: none) la perdrait, background l'effaçant. */
+.pp .pp-field select {
+  appearance: auto;
+}
+
+.pp .pp-field textarea {
   min-height: 6rem;
   resize: vertical;
 }
 
-.pp-field input[type="checkbox"],
-.pp-field input[type="radio"] {
+/* Cases du navigateur, à la couleur des boutons (un site peut les avoir redessinées). */
+.pp .pp-field input[type="checkbox"],
+.pp .pp-field input[type="radio"] {
   flex: none;
   width: 1.125rem;
   height: 1.125rem;
   margin: 0.15em 0 0;
+  padding: 0;
+  appearance: auto;
   accent-color: var(--pp-btn-bg);
 }
 
@@ -289,16 +434,18 @@ html:has(.pp:modal) {
   display: flex;
   gap: 0.5rem;
   align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font-weight: inherit;
 }
 
-.pp-field input:focus-visible,
-.pp-field select:focus-visible,
-.pp-field textarea:focus-visible {
+.pp .pp-field :is(input, select, textarea):focus-visible {
   outline: 2px solid var(--pp-text);
   outline-offset: 2px;
 }
 
-.pp-field [aria-invalid="true"]:not([type="checkbox"], [type="radio"]) {
+.pp .pp-field [aria-invalid="true"]:not([type="checkbox"], [type="radio"]) {
   border: 2px solid var(--pp-text);
 }
 
@@ -308,6 +455,8 @@ html:has(.pp:modal) {
   gap: 0.375rem;
   align-items: baseline;
   margin: 0;
+  padding: 0;
+  color: inherit;
   font-size: 0.875em;
   font-weight: 600;
 }
@@ -326,11 +475,8 @@ html:has(.pp:modal) {
   line-height: 1;
 }
 
-.pp-field__error[hidden] {
-  display: none;
-}
-
 .pp-field__required {
+  color: inherit;
   font-weight: 400;
 }
 
@@ -355,6 +501,8 @@ html:has(.pp:modal) {
 /* Message de réussite ou d'échec : vide, il ne prend pas de place (mais reste annoncé). */
 .pp__status {
   margin: 0;
+  padding: 0;
+  color: inherit;
   font-weight: 600;
 }
 
@@ -418,7 +566,12 @@ html:has(.pp:modal) {
 .pp__media video {
   display: block;
   width: 100%;
+  max-width: 100%;
   height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
 }
 
 .pp__media video {
@@ -509,19 +662,28 @@ html:has(.pp:modal) {
   background: #111;
 }
 
-.pp__play {
+.pp .pp__play {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
   width: 100%;
+  min-width: 0;
+  max-width: none;
   height: 100%;
+  min-height: 0;
   margin: 0;
   padding: 0;
   border: 0;
+  border-radius: 0;
   color: #fff;
   background: #111;
+  box-shadow: none;
   font: inherit;
+  opacity: 1;
+  transform: none;
+  -webkit-appearance: none;
+  appearance: none;
   cursor: pointer;
 }
 
@@ -529,8 +691,12 @@ html:has(.pp:modal) {
   position: absolute;
   inset: 0;
   width: 100%;
+  max-width: none;
   height: 100%;
   max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
   object-fit: cover;
 }
 
@@ -546,6 +712,19 @@ html:has(.pp:modal) {
   font-weight: 600;
 }
 
+.pp__play-label svg {
+  display: block;
+  flex: none;
+  width: 28px;
+  max-width: none;
+  height: 28px;
+}
+
+.pp__play path {
+  fill: currentColor;
+  stroke: none;
+}
+
 .pp__play:hover .pp__play-label {
   text-decoration: underline;
 }
@@ -558,30 +737,28 @@ html:has(.pp:modal) {
 .pp__embed iframe {
   position: absolute;
   inset: 0;
+  display: block;
   width: 100%;
+  max-width: none;
   height: 100%;
+  margin: 0;
   border: 0;
 }
 
 .pp__notice {
   margin: 0;
   padding: 0.5rem var(--pp-pad) 0;
+  color: inherit;
   font-size: 0.8em;
 }
 
 /* ---------- Formats ---------- */
 
-/* Fenêtre flottante (sans voile) : la page reste utilisable. */
-.pp--floating {
-  position: fixed;
-  inset: 0;
-  z-index: var(--pp-z);
-  margin: auto;
-}
+/* Fenêtre (avec ou sans voile) : position, centrage et z-index de .pp, plus haut. Sans voile
+   (.pp--floating), la page reste utilisable. */
 
 /* Coin de l'écran */
 .pp--corner {
-  position: fixed;
   inset: auto;
   margin: var(--pp-edge);
 }
@@ -606,7 +783,6 @@ html:has(.pp:modal) {
 
 /* Barre en haut ou en bas */
 .pp--bar {
-  position: fixed;
   inset: auto 0 0 0;
   width: 100%;
   max-height: 70dvh;
@@ -674,7 +850,7 @@ html:has(.pp:modal) {
   }
 }
 
-/* Plein écran */
+/* Plein écran (toujours avec voile, fixé comme .pp) */
 .pp--fullscreen {
   inset: 0;
   width: 100vw;
@@ -769,6 +945,7 @@ html:has(.pp:modal) {
   display: grid;
   gap: 0.5rem;
   max-width: min(22rem, calc(100vw - 2rem));
+  margin: 0;
   padding: 0.875rem 1rem;
   border-radius: 0.75rem;
   background: #1f2328;
@@ -781,16 +958,29 @@ html:has(.pp:modal) {
   display: none;
 }
 
-.pp-preview__reopen {
+.pp-preview .pp-preview__reopen {
   justify-self: start;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  margin: 0;
   padding: 0.5rem 0.875rem;
   border: 0;
   border-radius: 0.5rem;
   background: #fff;
   color: #1f2328;
+  box-shadow: none;
   font: inherit;
   font-weight: 600;
+  -webkit-appearance: none;
+  appearance: none;
   cursor: pointer;
+}
+
+.pp-preview .pp-preview__reopen:is(:hover, :focus, :active) {
+  background: #fff;
+  color: #1f2328;
 }
 
 .pp-preview__reopen:focus-visible {
@@ -800,6 +990,7 @@ html:has(.pp:modal) {
 
 .pp-preview__note {
   margin: 0;
+  padding: 0;
   color: #d1d5db;
 }
 

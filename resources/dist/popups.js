@@ -38,6 +38,9 @@
  * l'événement, sans cookie ni page d'origine (credentials: omit, no-referrer), rien retenu
  * dans le navigateur.
  *
+ * Défilement : la molette et le doigt dans une pop-up ne remontent pas jusqu'aux scripts du
+ * site (stopPropagation, jamais preventDefault) ; data-lenis-prevent sur chaque <dialog>.
+ *
  * Aperçu du CP (config.preview) : une seule pop-up, ouverte tout de suite, sans condition
  * (dates, appareil, fréquence, bandeau cookies) ; rien n'est retenu dans le navigateur, le
  * formulaire n'est pas envoyé (message de réussite montré), rien n'est compté, les événements portent
@@ -375,6 +378,17 @@
   function listen(dialog, slug) {
     var popup = settings[slug];
     var pressedOutside = false;
+
+    // Molette et doigt dans la pop-up : ils ne remontent pas au site. Un script de la page qui
+    // écoute window (défilement « doux », sections plein écran…) et appelle preventDefault()
+    // empêcherait sinon la pop-up de défiler, et ferait bouger la page derrière. Jamais
+    // preventDefault() ici : le navigateur fait défiler la pop-up normalement. Les écouteurs
+    // en phase de capture (dont le déclencheur « inactivité ») reçoivent toujours l'événement.
+    ['wheel', 'touchmove'].forEach(function (type) {
+      dialog.addEventListener(type, function (event) {
+        event.stopPropagation();
+      }, { passive: true });
+    });
 
     // Un clic sur le voile arrive sur le <dialog> lui-même. On vérifie aussi où le clic a
     // commencé : sélectionner du texte et relâcher sur le voile ne ferme pas la fenêtre.
